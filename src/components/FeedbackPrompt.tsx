@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { pendingFeedback, sendFeedback, snoozeFeedback } from '../lib/api'
 import type { PendingFeedback } from '../types/lawyers/types'
+import { errorMessage } from '../lib/errors'
 
 /**
  * When the user comes back after calling a lawyer: "Did you connect?" Yes → rate 1-5.
@@ -34,7 +35,7 @@ export default function FeedbackPrompt() {
       await fn()
       next()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }

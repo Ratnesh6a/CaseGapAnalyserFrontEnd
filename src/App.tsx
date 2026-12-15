@@ -1,5 +1,5 @@
 import { useStore } from './store'
-import Chat from './components/Chat'
+import Chat from './features/chat/ChatPage'
 import UploadPanel from './components/UploadPanel'
 import Progress from './components/Progress'
 import Results from './components/Results'

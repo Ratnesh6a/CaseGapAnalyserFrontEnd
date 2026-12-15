@@ -6,6 +6,7 @@ import type { Evidence, IngredientStatus, ProvisionReview, ProvisionStatus } fro
 import type { Activity, RegisterInput, User } from '../types/user/types'
 import type { LawyerCard, LawyerListing, LawyerProfileInput, PendingFeedback } from '../types/lawyers/types'
 import { TIER_ORDER, classifyCourt, findState, tierLabel, type CourtTier } from './courts'
+import { AppError, ErrorCode, appError, problemError } from './errors'
 
 const API = import.meta.env.VITE_API_URL as string | undefined
 export const IS_MOCK = !API
@@ -39,16 +40,7 @@ async function http<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   const res = await fetch(`${API}${path}`, { ...init, headers })
   if (res.status === 401 && token) onUnauthorized()
-  if (!res.ok) {
-    let detail = `${res.status} ${res.statusText}`
-    try {
-      const body = await res.json()
-      detail = body.detail ?? body.message ?? detail
-    } catch {
-      /* not JSON */
-    }
-    throw new Error(detail)
-  }
+  if (!res.ok) throw await problemError(res)
   return (res.status === 204 ? undefined : await res.json()) as T
 }
 
@@ -97,7 +89,7 @@ export async function changePassword(otp: string, newPassword: string): Promise<
 }
 
 function mockCheckOtp(otp: string) {
-  if (otp.trim() !== MOCK_OTP) throw new Error('Invalid or expired code')
+  if (otp.trim() !== MOCK_OTP) throw appError(ErrorCode.OTP_INVALID)
 }
 
 export async function fetchMe(): Promise<User> {
@@ -401,7 +393,7 @@ async function analyzeRemote(
     await new Promise((r) => setTimeout(r, 2000))
     const s = await http<CaseView>(`/api/cases/${created.id}`)
     onProgress(Math.max(15, s.progress ?? 0), s.message ?? s.stage ?? 'Processing')
-    if (s.status === 'FAILED') throw new Error(s.error ?? 'Analysis failed')
+    if (s.status === 'FAILED') throw s.error ? new AppError(ErrorCode.ANALYSIS_FAILED, s.error) : appError(ErrorCode.ANALYSIS_FAILED)
     if (s.status === 'COMPLETED') break
   }
   return fromCaseView(await http<CaseView>(`/api/cases/${created.id}/result`))
@@ -478,7 +470,7 @@ const MOCK_ACTIVITY = 'cga.mock.activity'
 function mockUser(): User {
   const raw = localStorage.getItem(MOCK_USER)
   if (raw) return JSON.parse(raw) as User
-  throw new Error('Not signed in')
+  throw appError(ErrorCode.NOT_SIGNED_IN)
 }
 
 function saveMockUser(u: User) {
@@ -514,9 +506,9 @@ async function mockRegister(input: RegisterInput): Promise<Session> {
 
 async function mockLogin(email: string): Promise<Session> {
   const raw = localStorage.getItem(MOCK_USER)
-  if (!raw) throw new Error('No mock account yet. Register first.')
+  if (!raw) throw new AppError('MOCK_NO_ACCOUNT', 'No mock account yet. Register first.') // mock mode only: there is no backend to ask
   const user = { ...(JSON.parse(raw) as User), lastLoginAt: new Date().toISOString() }
-  if (user.email !== email.trim().toLowerCase()) throw new Error('Invalid email or password')
+  if (user.email !== email.trim().toLowerCase()) throw appError(ErrorCode.INVALID_CREDENTIALS)
   saveMockUser(user)
   track('LOGGED_IN', 'Logged in')
   return { token: 'mock-token', user }
@@ -524,8 +516,8 @@ async function mockLogin(email: string): Promise<Session> {
 
 async function mockBecomeLawyer(barCouncilId: string): Promise<Session> {
   const before = mockUser()
-  if (before.role === 'LAWYER') throw new Error('Already a lawyer account')
-  if (before.role !== 'PUBLIC') throw new Error('This account type cannot be changed here')
+  if (before.role === 'LAWYER') throw appError(ErrorCode.ALREADY_LAWYER)
+  if (before.role !== 'PUBLIC') throw appError(ErrorCode.ACCOUNT_TYPE_LOCKED)
   const user: User = { ...before, role: 'LAWYER' }
   saveMockUser(user)
   track('ROLE_CHANGED', 'Changed account from public to lawyer', { from: 'PUBLIC', to: 'LAWYER', barCouncilId: barCouncilId || null })
@@ -534,8 +526,8 @@ async function mockBecomeLawyer(barCouncilId: string): Promise<Session> {
 
 async function mockBecomePublic(): Promise<Session> {
   const before = mockUser()
-  if (before.role === 'PUBLIC') throw new Error('Already a public account')
-  if (before.role !== 'LAWYER') throw new Error('This account type cannot be changed here')
+  if (before.role === 'PUBLIC') throw appError(ErrorCode.ALREADY_PUBLIC)
+  if (before.role !== 'LAWYER') throw appError(ErrorCode.ACCOUNT_TYPE_LOCKED)
   const user: User = { ...before, role: 'PUBLIC' }
   saveMockUser(user)
   track('ROLE_CHANGED', 'Changed account from lawyer to public', { from: 'LAWYER', to: 'PUBLIC' })
@@ -587,7 +579,7 @@ function mockLawyers(caseType: CaseType): LawyerCard[] {
 
 async function mockSuggest(caseType: CaseType): Promise<LawyerCard[]> {
   const u = mockUser()
-  if (!u.pincode && !u.city) throw new Error('Add your PIN code or city to your profile to get lawyer suggestions')
+  if (!u.pincode && !u.city) throw appError(ErrorCode.LAWYER_NEEDS_LOCATION)
   const list = mockLawyers(caseType)
   track('LAWYERS_SUGGESTED', `Asked for lawyer suggestions: ${list.length} shown`, { caseType, pincode: u.pincode, city: u.city })
   return list
@@ -612,7 +604,7 @@ async function mockPending(): Promise<PendingFeedback[]> {
 async function mockFeedback(contactId: string, connected: boolean, rating?: number): Promise<void> {
   const list = mockContacts()
   const c = list.find((x) => x.contactId === contactId)
-  if (!c || c.done) throw new Error('This call was already answered')
+  if (!c || c.done) throw appError(ErrorCode.CALL_ALREADY_ANSWERED)
   c.done = true
   saveMockContacts(list)
   track('LAWYER_FEEDBACK', connected ? `Rated ${c.lawyerName} ${rating}/5` : `Did not connect with ${c.lawyerName}`, { lawyerId: c.lawyerId, connected, rating })
@@ -717,7 +709,7 @@ function mockAdminUpsertOwn(own: LawyerListing) {
 async function mockAdminChange(id: string, fn: (l: AdminLawyer) => AdminLawyer): Promise<AdminLawyer> {
   const list = mockAdminLawyers()
   const i = list.findIndex((l) => l.id === id)
-  if (i < 0) throw new Error('Lawyer not found')
+  if (i < 0) throw appError(ErrorCode.LAWYER_NOT_FOUND)
   const changed = fn(list[i])
   list[i] = { ...changed, status: lawyerStatus(changed), updatedAt: new Date().toISOString() }
   saveMockAdminLawyers(list)
@@ -726,7 +718,7 @@ async function mockAdminChange(id: string, fn: (l: AdminLawyer) => AdminLawyer):
 }
 
 async function mockAdminAddMonths(id: string, months: number, note: string): Promise<AdminLawyer> {
-  if (months < 1 || months > 24) throw new Error('Months must be 1 to 24')
+  if (months < 1 || months > 24) throw appError(ErrorCode.INVALID_MONTHS)
   return mockAdminChange(id, (l) => {
     const now = new Date()
     const running = l.listedUntil && new Date(l.listedUntil) > now ? new Date(l.listedUntil) : now
@@ -769,7 +761,7 @@ async function mockAdminUsers(): Promise<AdminUserRow[]> {
 async function mockAdminTrack(id: string): Promise<AdminUserTrack> {
   const me = mockUser()
   const user = id === me.id ? me : MOCK_SAMPLE_USERS.find((u) => u.id === id)
-  if (!user) throw new Error('User not found')
+  if (!user) throw appError(ErrorCode.SESSION_USER_NOT_FOUND)
   // Mock cases are not stored, only their activity; sample users have none.
   return { user, cases: [], activity: (id === me.id ? mockActivities() : []).map((activity) => ({ activity, action: mockAction(activity) })) }
 }

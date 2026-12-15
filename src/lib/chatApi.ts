@@ -1,4 +1,5 @@
 import { IS_MOCK, getToken } from './api'
+import { problemError } from './errors'
 
 const API = import.meta.env.VITE_API_URL as string | undefined
 
@@ -69,7 +70,7 @@ export type StreamEvent =
   | { type: 'delta'; text: string }
   | { type: 'sources'; items: Source[] }
   | { type: 'done'; model?: string }
-  | { type: 'error'; message: string }
+  | { type: 'error'; code?: string; message: string }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
@@ -77,17 +78,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   const res = await fetch(`${API}${path}`, { ...init, headers })
-  if (!res.ok) throw new Error(await problem(res))
+  if (!res.ok) throw await problemError(res)
   return (await res.json()) as T
-}
-
-async function problem(res: Response): Promise<string> {
-  try {
-    const b = await res.json()
-    return b.detail ?? b.message ?? `${res.status} ${res.statusText}`
-  } catch {
-    return `${res.status} ${res.statusText}`
-  }
 }
 
 export const chatAvailable = !IS_MOCK
@@ -118,7 +110,7 @@ export async function sendMessage(
   const res = await fetch(`${API}/api/chats/${id}/messages`, {
     method: 'POST', headers, body: JSON.stringify({ content, side, model }), signal,
   })
-  if (!res.ok || !res.body) throw new Error(await problem(res))
+  if (!res.ok || !res.body) throw await problemError(res)
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
   let buf = ''
@@ -143,7 +135,7 @@ export async function downloadChat(id: string, format: 'pdf' | 'docx', messageIn
   const res = await fetch(`${API}/api/chats/${id}/export`, {
     method: 'POST', headers, body: JSON.stringify({ messageIndex, format }),
   })
-  if (!res.ok) throw new Error(await problem(res))
+  if (!res.ok) throw await problemError(res)
   const url = URL.createObjectURL(await res.blob())
   const a = document.createElement('a')
   a.href = url

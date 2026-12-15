@@ -3,6 +3,7 @@ import { fetchMyListing, saveMyListing } from '../lib/api'
 import type { LawyerListing, LawyerProfileInput } from '../types/lawyers/types'
 import type { User } from '../types/user/types'
 import ListingFields from './ListingFields'
+import { errorMessage } from '../lib/errors'
 
 const STATUS: Record<LawyerListing['status'], { text: string; cls: string }> = {
   PENDING_VERIFICATION: { text: 'Waiting for verification by our team', cls: 'bg-gilt/30' },
@@ -37,7 +38,7 @@ export default function LawyerListingForm({ user }: { user: User }) {
       setListing(l)
       setMsg(l.verified ? 'Saved.' : 'Saved. Our team will verify your details before you are listed.')
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(errorMessage(err))
     } finally {
       setBusy(false)
     }

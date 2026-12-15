@@ -4,6 +4,7 @@ import { IS_MOCK, MOCK_OTP, changePassword, fetchActivity, fetchMe, sendPassword
 import type { Activity } from '../types/user/types'
 import LawyerListingForm from './LawyerListingForm'
 import LocationFields, { CityPincodeFields } from './LocationFields'
+import { errorMessage } from '../lib/errors'
 
 const fmt = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—'
@@ -82,7 +83,7 @@ function BecomeLawyer() {
     try {
       await becomeLawyer(bar)
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      setErr(errorMessage(e))
       setBusy(false)
     }
   }
@@ -127,7 +128,7 @@ function BecomePublic() {
     try {
       await becomePublic()
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      setErr(errorMessage(e))
       setBusy(false)
     }
   }
@@ -169,7 +170,7 @@ function ChangePassword({ email, onDone }: { email: string; onDone: () => void }
       setStep('code')
       setMsg(IS_MOCK ? `Mock mode: no email is sent, the code is ${MOCK_OTP}.` : `We sent a 6-digit code to ${email}. It is valid for 10 minutes.`)
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      setErr(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -183,7 +184,7 @@ function ChangePassword({ email, onDone }: { email: string; onDone: () => void }
       setMsg('Password changed. You will be signed out; sign in again with the new password.')
       setTimeout(onDone, 2500)
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      setErr(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -233,7 +234,7 @@ export default function Account() {
     fetchMe().then((u) => {
       setUser(u); setCountry(u.country); setState(u.state ?? ''); setCity(u.city ?? ''); setPincode(u.pincode ?? '')
     }).catch(() => {})
-    fetchActivity(200).then(setActivity).catch((e) => setError(e instanceof Error ? e.message : String(e)))
+    fetchActivity(200).then(setActivity).catch((e) => setError(errorMessage(e)))
   }, [setUser])
 
   if (!user) return null
@@ -250,7 +251,7 @@ export default function Account() {
       setMsg('Saved. New cases and lawyer suggestions will use this location.')
       setActivity(await fetchActivity(200))
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     }
   }
 

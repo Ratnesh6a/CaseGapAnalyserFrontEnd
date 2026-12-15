@@ -4,6 +4,7 @@ import { IS_MOCK, MOCK_OTP, resetPassword, sendPasswordOtp } from '../lib/api'
 import { INDIA } from '../lib/courts'
 import type { AccountType } from '../types/user/types'
 import LocationFields, { CityPincodeFields, inputClass } from './LocationFields'
+import { ErrorCode, appError } from '../lib/errors'
 
 const ACCOUNT_TYPES: { value: AccountType; label: string; hint: string }[] = [
   { value: 'PUBLIC', label: 'I need legal help', hint: 'Check my case and find a lawyer near me' },
@@ -46,7 +47,7 @@ export default function AuthPanel() {
       } else if (mode === 'login') await login(email, password)
       else await register({ name, email, password, accountType, country, state, city, pincode })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong')
+      setError(err instanceof Error ? err.message : appError(ErrorCode.SOMETHING_WENT_WRONG).message)
     } finally {
       setBusy(false)
     }

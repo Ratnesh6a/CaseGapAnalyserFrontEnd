@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { contactLawyer, suggestLawyers } from '../lib/api'
 import type { CaseType } from '../types/documents/types'
 import type { LawyerCard } from '../types/lawyers/types'
+import { errorMessage } from '../lib/errors'
 
 const MATCH: Record<LawyerCard['match'], string> = {
   PINCODE: 'Your PIN code',
@@ -29,7 +30,7 @@ export default function LawyerSuggestions({ caseId, caseType }: { caseId?: strin
     try {
       setLawyers(await suggestLawyers(caseId, caseType))
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorMessage(e))
     } finally {
       setBusy(false)
     }

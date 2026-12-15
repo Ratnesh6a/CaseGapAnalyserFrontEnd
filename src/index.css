@@ -18,3 +18,12 @@ h1, h2, h3 { @apply font-serif; }
 .md th { @apply bg-ink/5; }
 .md a { @apply text-rule underline; }
 .md hr { @apply my-4 border-rule/30; }
+
+/* A blinking caret at the end of an answer while it is still being written. */
+.md.streaming > :last-child::after {
+  content: '▍'; margin-left: 2px; color: #B8963E; animation: caret 1s steps(2) infinite;
+}
+@keyframes caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
