@@ -1,4 +1,5 @@
 import { useStore } from './store'
+import Chat from './components/Chat'
 import UploadPanel from './components/UploadPanel'
 import Progress from './components/Progress'
 import Results from './components/Results'
@@ -23,6 +24,8 @@ export default function App() {
           <h1 className="text-2xl font-semibold">Case Gap <span className="text-gilt">Analyzer</span></h1>
           {user ? (
             <div className="flex items-center gap-4 text-sm">
+              <button onClick={() => setView('chat')} className={view === 'chat' ? 'text-gilt' : 'hover:text-gilt'}>Chat</button>
+              <button onClick={() => setView('analyze')} className={view === 'analyze' ? 'text-gilt' : 'hover:text-gilt'}>Gap analysis</button>
               {user.role === 'ADMIN' && (
                 <button onClick={() => setView('admin')} className="border border-gilt px-3 py-1 text-xs text-gilt hover:bg-gilt hover:text-ink">Admin</button>
               )}
@@ -42,6 +45,7 @@ export default function App() {
         {!user && <AuthPanel />}
         {/* Keyed by user so a new sign-in checks again for calls to ask about. */}
         {user && <FeedbackPrompt key={user.id} />}
+        {user && view === 'chat' && <Chat />}
         {user && view === 'account' && <Account />}
         {user && user.role === 'ADMIN' && view === 'admin' && <Admin />}
         {user && view === 'analyze' && (

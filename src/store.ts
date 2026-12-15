@@ -22,7 +22,7 @@ export function docSpecs(caseType: CaseType): DocSpec[] {
   ]
 }
 
-type View = 'analyze' | 'account' | 'admin'
+type View = 'chat' | 'analyze' | 'account' | 'admin'
 
 interface State {
   token: string | null
@@ -80,7 +80,7 @@ export const useStore = create<State>((set, get) => {
   const startSession = (s: api.Session) => {
     localStorage.setItem(SESSION_KEY, JSON.stringify(s))
     api.setToken(s.token)
-    set({ token: s.token, user: s.user, view: 'analyze' })
+    set({ token: s.token, user: s.user, view: 'chat' })
   }
 
   const switchRole = (s: api.Session) => {
@@ -92,7 +92,7 @@ export const useStore = create<State>((set, get) => {
   return {
     token: initial?.token ?? null,
     user: initial?.user ?? null,
-    view: 'analyze',
+    view: 'chat',
     files: {},
     texts: {},
     typing: {},
@@ -121,7 +121,7 @@ export const useStore = create<State>((set, get) => {
       if (get().token) void api.reportLogout()
       localStorage.removeItem(SESSION_KEY)
       api.setToken(null)
-      set({ token: null, user: null, view: 'analyze', files: {}, texts: {}, typing: {}, caseType: 'CRIMINAL', caseState: '', phase: 'idle', result: null, error: null, activeGap: null })
+      set({ token: null, user: null, view: 'chat', files: {}, texts: {}, typing: {}, caseType: 'CRIMINAL', caseState: '', phase: 'idle', result: null, error: null, activeGap: null })
     },
 
     setUser: (user) => {

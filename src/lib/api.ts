@@ -26,6 +26,8 @@ export function setToken(t: string | null) {
   token = t
 }
 
+export const getToken = () => token
+
 export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn
 }
@@ -777,7 +779,7 @@ const STAGES = [
   'Chunking & embedding judgment',
   'Matching facts to sections and provisions',
   'Cross-checking facts against judgment',
-  'Searching Indian Kanoon for precedents',
+  'Searching Supreme Court judgments for precedents',
   'Compiling gap report',
 ]
 
@@ -811,22 +813,22 @@ async function analyzeMock(
   const hcFilter = hc?.toLowerCase().replace(/ high court|high court of /g, '').trim() ?? null
 
   const searches: SearchLog[] = [
-    { query: 'delay in lodging FIR unexplained credibility', source: 'Indian Kanoon', gapId: 'g1', courtFilter: 'supremecourt', resultCount: 14 },
-    { query: 'prior enmity false implication motive', source: 'Indian Kanoon', gapId: 'g2', courtFilter: 'supremecourt', resultCount: 9 },
-    { query: 'non-examination of material witness adverse inference', source: 'Indian Kanoon', gapId: 'g3', courtFilter: 'supremecourt', resultCount: 11 },
-    ...(hc ? [{ query: 'delay in lodging FIR unexplained', source: 'Indian Kanoon', gapId: 'g1', courtFilter: hcFilter, resultCount: 6 }] : []),
-    { query: 'delay in lodging FIR unexplained', source: 'Indian Kanoon', gapId: 'g1', courtFilter: null, resultCount: 37 },
-    { query: 'section 325 IPC nature of injury grievous fracture', source: 'Indian Kanoon', gapId: 's1', courtFilter: 'supremecourt', resultCount: 12 },
+    { query: 'delay in lodging FIR unexplained credibility', source: 'Supreme Court Judgments', gapId: 'g1', courtFilter: 'supremecourt', resultCount: 14 },
+    { query: 'prior enmity false implication motive', source: 'Supreme Court Judgments', gapId: 'g2', courtFilter: 'supremecourt', resultCount: 9 },
+    { query: 'non-examination of material witness adverse inference', source: 'Supreme Court Judgments', gapId: 'g3', courtFilter: 'supremecourt', resultCount: 11 },
+    ...(hc ? [{ query: 'delay in lodging FIR unexplained', source: 'Supreme Court Judgments', gapId: 'g1', courtFilter: hcFilter, resultCount: 6 }] : []),
+    { query: 'delay in lodging FIR unexplained', source: 'Supreme Court Judgments', gapId: 'g1', courtFilter: null, resultCount: 37 },
+    { query: 'section 325 IPC nature of injury grievous fracture', source: 'Supreme Court Judgments', gapId: 's1', courtFilter: 'supremecourt', resultCount: 12 },
   ]
 
   const raw: Omit<Precedent, 'tier' | 'tierLabel'>[] = [
-    { id: 'p1', title: 'Ravinder Kumar v. State of Punjab', court: 'Supreme Court of India', year: 2001, citation: '(2001) 7 SCC 690', relevance: 'Delay in FIR must be explained; unexplained delay may be fatal when coupled with embellishment.', url: 'https://indiankanoon.org/', gapIds: ['g1'], source: 'Indian Kanoon', searchQuery: searches[0].query },
-    { id: 'p2', title: 'Dharnidhar v. State of U.P.', court: 'Supreme Court of India', year: 2010, citation: '(2010) 7 SCC 759', relevance: 'Enmity is a double-edged sword; prior disputes must be weighed on both motive and false implication.', url: 'https://indiankanoon.org/', gapIds: ['g2'], source: 'Indian Kanoon', searchQuery: searches[1].query },
-    { id: 'p3', title: 'Takhaji Hiraji v. Thakore Kubersing', court: 'Supreme Court of India', year: 2001, citation: '(2001) 6 SCC 145', relevance: 'Non-examination of a material witness — when an adverse inference is warranted.', url: 'https://indiankanoon.org/', gapIds: ['g3'], source: 'Indian Kanoon', searchQuery: searches[2].query },
-    ...(hc ? [{ id: 'p4', title: `[Mock] Sample ${hc} precedent`, court: hc, year: 2018, citation: 'Mock data, not a real citation', relevance: 'Placeholder showing where your state High Court’s judgments appear.', url: 'https://indiankanoon.org/', gapIds: ['g1'], source: 'Indian Kanoon', searchQuery: searches[3].query }] : []),
-    { id: 'p5', title: `[Mock] Sample ${otherHc} precedent`, court: otherHc, year: 2015, citation: 'Mock data, not a real citation', relevance: 'Placeholder showing where other states’ High Court judgments appear.', url: 'https://indiankanoon.org/', gapIds: ['g1'], source: 'Indian Kanoon', searchQuery: searches[searches.length - 2].query },
-    { id: 'p6', title: '[Mock] Sample tribunal order', court: 'National Green Tribunal', year: 2019, citation: 'Mock data, not a real citation', relevance: 'Placeholder showing where tribunal and lower-court orders appear.', url: 'https://indiankanoon.org/', gapIds: ['g2'], source: 'Indian Kanoon', searchQuery: searches[searches.length - 2].query },
-    { id: 'p7', title: '[Mock] Sample precedent on grievous hurt', court: 'Supreme Court of India', year: 2021, citation: 'Mock data, not a real citation', relevance: 'Placeholder showing where judgments found for a section appear.', url: 'https://indiankanoon.org/', gapIds: ['s1'], source: 'Indian Kanoon', searchQuery: searches[searches.length - 1].query },
+    { id: 'p1', title: 'Ravinder Kumar v. State of Punjab', court: 'Supreme Court of India', year: 2001, citation: '(2001) 7 SCC 690', relevance: 'Delay in FIR must be explained; unexplained delay may be fatal when coupled with embellishment.', url: 'https://www.sci.gov.in/', gapIds: ['g1'], source: 'Supreme Court Judgments', searchQuery: searches[0].query },
+    { id: 'p2', title: 'Dharnidhar v. State of U.P.', court: 'Supreme Court of India', year: 2010, citation: '(2010) 7 SCC 759', relevance: 'Enmity is a double-edged sword; prior disputes must be weighed on both motive and false implication.', url: 'https://www.sci.gov.in/', gapIds: ['g2'], source: 'Supreme Court Judgments', searchQuery: searches[1].query },
+    { id: 'p3', title: 'Takhaji Hiraji v. Thakore Kubersing', court: 'Supreme Court of India', year: 2001, citation: '(2001) 6 SCC 145', relevance: 'Non-examination of a material witness — when an adverse inference is warranted.', url: 'https://www.sci.gov.in/', gapIds: ['g3'], source: 'Supreme Court Judgments', searchQuery: searches[2].query },
+    ...(hc ? [{ id: 'p4', title: `[Mock] Sample ${hc} precedent`, court: hc, year: 2018, citation: 'Mock data, not a real citation', relevance: 'Placeholder showing where your state High Court’s judgments appear.', url: 'https://www.sci.gov.in/', gapIds: ['g1'], source: 'Supreme Court Judgments', searchQuery: searches[3].query }] : []),
+    { id: 'p5', title: `[Mock] Sample ${otherHc} precedent`, court: otherHc, year: 2015, citation: 'Mock data, not a real citation', relevance: 'Placeholder showing where other states’ High Court judgments appear.', url: 'https://www.sci.gov.in/', gapIds: ['g1'], source: 'Supreme Court Judgments', searchQuery: searches[searches.length - 2].query },
+    { id: 'p6', title: '[Mock] Sample tribunal order', court: 'National Green Tribunal', year: 2019, citation: 'Mock data, not a real citation', relevance: 'Placeholder showing where tribunal and lower-court orders appear.', url: 'https://www.sci.gov.in/', gapIds: ['g2'], source: 'Supreme Court Judgments', searchQuery: searches[searches.length - 2].query },
+    { id: 'p7', title: '[Mock] Sample precedent on grievous hurt', court: 'Supreme Court of India', year: 2021, citation: 'Mock data, not a real citation', relevance: 'Placeholder showing where judgments found for a section appear.', url: 'https://www.sci.gov.in/', gapIds: ['s1'], source: 'Supreme Court Judgments', searchQuery: searches[searches.length - 1].query },
   ]
   const precedents = orderPrecedents(raw.map((p) => {
     const tier = classifyCourt(p.court, state)

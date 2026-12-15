@@ -12,7 +12,7 @@ export interface Precedent {
   /** Supreme Court, then the user's state High Court, then others. */
   tier: CourtTier
   tierLabel: string
-  /** Where it was found, e.g. "Indian Kanoon". */
+  /** Where it was found, e.g. "Supreme Court Judgments". */
   source: string
   /** The search query that returned it. */
   searchQuery?: string

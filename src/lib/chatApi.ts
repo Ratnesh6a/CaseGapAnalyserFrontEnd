@@ -1,0 +1,133 @@
+import { IS_MOCK, getToken } from './api'
+
+const API = import.meta.env.VITE_API_URL as string | undefined
+
+export type Side = 'ACCUSED' | 'PROSECUTION' | 'PLAINTIFF' | 'DEFENDANT'
+
+export interface Source {
+  title: string
+  court?: string | null
+  year?: number | null
+  url?: string | null
+  citation?: string | null
+  /** The search words it was found with. */
+  query?: string | null
+  /** The matching text of the judgment: why it was picked. */
+  passage?: string | null
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+  sources?: Source[]
+}
+
+export interface ChatFile {
+  fileName: string
+  contentType: string
+  sizeBytes: number
+}
+
+export interface ChatView {
+  id: string
+  title: string
+  state?: string | null
+  side?: Side | null
+  files: ChatFile[]
+  messages: ChatMessage[]
+}
+
+export interface ChatSummary {
+  id: string
+  title: string
+  side?: Side | null
+  messages: number
+  updatedAt: string
+}
+
+/** Events the backend relays from the AI service. */
+export type StreamEvent =
+  | { type: 'status'; text: string }
+  | { type: 'delta'; text: string }
+  | { type: 'sources'; items: Source[] }
+  | { type: 'done' }
+  | { type: 'error'; message: string }
+
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers)
+  const token = getToken()
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
+  const res = await fetch(`${API}${path}`, { ...init, headers })
+  if (!res.ok) throw new Error(await problem(res))
+  return (await res.json()) as T
+}
+
+async function problem(res: Response): Promise<string> {
+  try {
+    const b = await res.json()
+    return b.detail ?? b.message ?? `${res.status} ${res.statusText}`
+  } catch {
+    return `${res.status} ${res.statusText}`
+  }
+}
+
+export const chatAvailable = !IS_MOCK
+
+export const createChat = () => call<ChatView>('/api/chats', { method: 'POST', body: JSON.stringify({}) })
+export const listChats = () => call<ChatSummary[]>('/api/chats')
+export const getChat = (id: string) => call<ChatView>(`/api/chats/${id}`)
+
+export function uploadFile(id: string, file: File): Promise<ChatView> {
+  const form = new FormData()
+  form.append('file', file)
+  return call<ChatView>(`/api/chats/${id}/files`, { method: 'POST', body: form })
+}
+
+/** Sends a message and reads the answer as it is written. Resolves when the stream ends. */
+export async function sendMessage(
+  id: string,
+  content: string,
+  side: Side | undefined,
+  onEvent: (e: StreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const token = getToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+  const res = await fetch(`${API}/api/chats/${id}/messages`, {
+    method: 'POST', headers, body: JSON.stringify({ content, side }), signal,
+  })
+  if (!res.ok || !res.body) throw new Error(await problem(res))
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buf = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buf += decoder.decode(value, { stream: true })
+    let i: number
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).replace(/\r$/, '')
+      buf = buf.slice(i + 1)
+      if (line.startsWith('data:')) onEvent(JSON.parse(line.slice(5).trim()) as StreamEvent)
+    }
+  }
+}
+
+/** Downloads one answer (messageIndex) or the whole chat as PDF or Word. */
+export async function downloadChat(id: string, format: 'pdf' | 'docx', messageIndex?: number): Promise<void> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const token = getToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+  const res = await fetch(`${API}/api/chats/${id}/export`, {
+    method: 'POST', headers, body: JSON.stringify({ messageIndex, format }),
+  })
+  if (!res.ok) throw new Error(await problem(res))
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `case-brief.${format}`
+  a.click()
+  URL.revokeObjectURL(url)
+}

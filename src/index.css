@@ -4,3 +4,17 @@
 
 body { @apply bg-parchment text-ink font-sans antialiased; }
 h1, h2, h3 { @apply font-serif; }
+
+/* Markdown of a chat answer */
+.md { @apply leading-relaxed; }
+.md h1, .md h2, .md h3 { @apply mt-5 mb-2 font-semibold; }
+.md h1 { @apply text-2xl; } .md h2 { @apply text-xl; } .md h3 { @apply text-lg; }
+.md p { @apply my-2; }
+.md ul { @apply my-2 list-disc pl-6; } .md ol { @apply my-2 list-decimal pl-6; }
+.md li { @apply my-1; }
+.md blockquote { @apply my-3 border-l-4 border-gilt pl-4 text-ink/80; }
+.md table { @apply my-3 w-full border-collapse text-sm; }
+.md th, .md td { @apply border border-rule/30 px-2 py-1 text-left align-top; }
+.md th { @apply bg-ink/5; }
+.md a { @apply text-rule underline; }
+.md hr { @apply my-4 border-rule/30; }
