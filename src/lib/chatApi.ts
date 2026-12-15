@@ -20,6 +20,24 @@ export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
   sources?: Source[]
+  /** Model that wrote this answer. */
+  model?: string | null
+}
+
+export interface ModelOption {
+  id: string
+  label: string
+  note: string
+  /** Costs nothing on this server's plan. */
+  free: boolean
+  /** The strongest model on offer: the one to pick for a complex case. */
+  bestForComplex: boolean
+}
+
+export interface ModelList {
+  default: string
+  complex: string
+  models: ModelOption[]
 }
 
 export interface ChatFile {
@@ -50,7 +68,7 @@ export type StreamEvent =
   | { type: 'status'; text: string }
   | { type: 'delta'; text: string }
   | { type: 'sources'; items: Source[] }
-  | { type: 'done' }
+  | { type: 'done'; model?: string }
   | { type: 'error'; message: string }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -75,6 +93,7 @@ async function problem(res: Response): Promise<string> {
 export const chatAvailable = !IS_MOCK
 
 export const createChat = () => call<ChatView>('/api/chats', { method: 'POST', body: JSON.stringify({}) })
+export const getModels = () => call<ModelList>('/api/chats/models')
 export const listChats = () => call<ChatSummary[]>('/api/chats')
 export const getChat = (id: string) => call<ChatView>(`/api/chats/${id}`)
 
@@ -89,6 +108,7 @@ export async function sendMessage(
   id: string,
   content: string,
   side: Side | undefined,
+  model: string | undefined,
   onEvent: (e: StreamEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
@@ -96,7 +116,7 @@ export async function sendMessage(
   const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`
   const res = await fetch(`${API}/api/chats/${id}/messages`, {
-    method: 'POST', headers, body: JSON.stringify({ content, side }), signal,
+    method: 'POST', headers, body: JSON.stringify({ content, side, model }), signal,
   })
   if (!res.ok || !res.body) throw new Error(await problem(res))
   const reader = res.body.getReader()

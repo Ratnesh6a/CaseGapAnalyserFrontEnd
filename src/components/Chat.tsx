@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import {
-  chatAvailable, createChat, downloadChat, getChat, listChats, sendMessage, uploadFile,
-  type ChatMessage, type ChatSummary, type ChatView, type Side,
+  chatAvailable, createChat, downloadChat, getChat, getModels, listChats, sendMessage, uploadFile,
+  type ChatMessage, type ChatSummary, type ChatView, type ModelList, type ModelOption, type Side,
 } from '../lib/chatApi'
 
 const ACCEPT = '.pdf,.docx,.txt,.jpg,.jpeg,.png'
 const MAX_BYTES = 100 * 1024 * 1024
+const MODEL_KEY = 'cga.chatModel'
+
+const badge = (m: ModelOption) => [m.free ? 'Free' : 'Paid', m.bestForComplex ? 'Best for complex cases' : ''].filter(Boolean).join(' · ')
 
 const SIDES: { side: Side; label: string; group: string }[] = [
   { side: 'ACCUSED', label: 'I am the Accused (Defence)', group: 'Criminal case' },
@@ -27,9 +30,18 @@ export default function Chat() {
   const [status, setStatus] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState<string | null>(null)
+  const [models, setModels] = useState<ModelList | null>(null)
+  const [model, setModel] = useState<string>(() => localStorage.getItem(MODEL_KEY) ?? '')
   const fileInput = useRef<HTMLInputElement>(null)
   const bottom = useRef<HTMLDivElement>(null)
 
+  useEffect(() => {
+    if (!chatAvailable) return
+    getModels().then((l) => {
+      setModels(l)
+      setModel((cur) => (l.models.some((m) => m.id === cur) ? cur : l.default))
+    }).catch(() => {})
+  }, [])
   useEffect(() => { if (chatAvailable) listChats().then(setHistory).catch(() => {}) }, [chat?.id, busy])
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [messages])
 
@@ -66,13 +78,15 @@ export default function Chat() {
       setMessages((m) => [...m, { role: 'user', content: shown }, { role: 'assistant', content: '' }])
       setText(''); setFile(null)
       let failed: string | null = null
-      await sendMessage(current.id, shown, side, (e) => {
+      await sendMessage(current.id, shown, side, model || undefined, (e) => {
         if (e.type === 'status') setStatus(e.text)
         else if (e.type === 'delta') {
           setStatus('')
           setMessages((m) => { const c = [...m]; const l = c[c.length - 1]; c[c.length - 1] = { ...l, content: l.content + e.text }; return c })
         } else if (e.type === 'sources') {
           setMessages((m) => { const c = [...m]; c[c.length - 1] = { ...c[c.length - 1], sources: e.items }; return c })
+        } else if (e.type === 'done') {
+          setMessages((m) => { const c = [...m]; c[c.length - 1] = { ...c[c.length - 1], model: e.model ?? model }; return c })
         } else if (e.type === 'error') failed = e.message
       })
       if (failed) throw new Error(failed)
@@ -94,6 +108,9 @@ export default function Chat() {
   const last = messages.length - 1
   const askSide = !busy && !chat?.side && last >= 1 && messages[last].role === 'assistant' && messages[last].content.length > 0
   const canSend = !busy && (text.trim().length > 0 || !!file)
+  const chosen = models?.models.find((m) => m.id === model)
+  const complexPick = models?.models.find((m) => m.bestForComplex)
+  const labelOf = (id?: string | null) => models?.models.find((m) => m.id === id)?.label ?? id
 
   return (
     <div className="grid gap-6 lg:grid-cols-[14rem_1fr]">
@@ -148,6 +165,7 @@ export default function Chat() {
                   </ul>
                 </div>
               )}
+              {m.model && m.content && <p className="mt-2 text-xs text-ink/50">Answered by {labelOf(m.model)}</p>}
               {m.content && !(busy && i === last) && chat && (
                 <div className="mt-3 flex gap-2 text-xs">
                   {(['pdf', 'docx'] as const).map((f) => (
@@ -204,6 +222,23 @@ export default function Chat() {
             placeholder={chat?.files.length || messages.length ? 'Ask anything about this case…' : 'Type or paste the facts here, or attach a file…'}
             className="w-full resize-none bg-transparent outline-none"
           />
+          {models && models.models.length > 1 && (
+            <div className="mb-2 border-t border-rule/20 pt-2 text-sm">
+              <label className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">Model</span>
+                <select value={model} disabled={busy} onChange={(e) => { setModel(e.target.value); localStorage.setItem(MODEL_KEY, e.target.value) }}
+                  className="border border-rule/40 bg-white px-2 py-1">
+                  {models.models.map((m) => <option key={m.id} value={m.id}>{m.label} · {badge(m)}</option>)}
+                </select>
+                {chosen && <span className={`px-2 py-0.5 text-xs ${chosen.free ? 'bg-safe text-white' : 'bg-ink/10'}`}>{chosen.free ? 'Free' : 'Paid'}</span>}
+              </label>
+              {chosen?.note && <p className="mt-1 text-xs text-ink/60">{chosen.note}</p>}
+              {complexPick && chosen?.id !== complexPick.id && (
+                <p className="mt-1 text-xs text-ink/60">For a complex case (long record, many witnesses, an appeal) choose <button type="button" className="underline" onClick={() => { setModel(complexPick.id); localStorage.setItem(MODEL_KEY, complexPick.id) }}>{complexPick.label}</button> ({complexPick.free ? 'free' : 'paid'}).</p>
+              )}
+              {chosen?.free && <p className="mt-1 text-xs text-gap-red">Free plans may let the provider learn from what you send. Use dummy or public documents only, not real client files.</p>}
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <div>
               <input ref={fileInput} type="file" accept={ACCEPT} hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
