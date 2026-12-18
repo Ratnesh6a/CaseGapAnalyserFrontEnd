@@ -22,7 +22,7 @@ export function docSpecs(caseType: CaseType): DocSpec[] {
   ]
 }
 
-type View = 'chat' | 'analyze' | 'account' | 'admin'
+type View = 'chat' | 'analyze' | 'hearings' | 'account' | 'admin'
 
 interface State {
   token: string | null
