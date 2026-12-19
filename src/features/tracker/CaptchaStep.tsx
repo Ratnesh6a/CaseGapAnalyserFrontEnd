@@ -44,7 +44,11 @@ export default function CaptchaStep({ court, busy, onSubmit, onCancel, submitLab
 
   return (
     <form onSubmit={submit} className="mt-4 border-l-4 border-gilt bg-parchment/60 p-4">
-      <p className="text-sm text-ink/70">The court website asks everyone to type the characters in this picture.</p>
+      <p className="text-sm text-ink/70">
+        {court === 'SUPREME_COURT'
+          ? 'The Supreme Court website shows a small sum in this picture. Type its answer (for 8 − 1, type 7).'
+          : 'The court website asks everyone to type the characters in this picture.'}
+      </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {lookup ? (
           <img src={lookup.captcha} alt="Captcha from the court website" className="h-12 border border-rule/30 bg-white" />
@@ -61,7 +65,7 @@ export default function CaptchaStep({ court, busy, onSubmit, onCancel, submitLab
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Type the characters"
+          placeholder={court === 'SUPREME_COURT' ? 'Type the answer' : 'Type the characters'}
           aria-label="Captcha text"
           autoComplete="off"
           maxLength={12}
