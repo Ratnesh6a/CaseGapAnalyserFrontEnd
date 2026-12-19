@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { ChatMessage } from '../../lib/chatApi'
+import ChecksBox from './ChecksBox'
 import SourcesList from './SourcesList'
 
 interface Props {
@@ -37,6 +38,8 @@ export default function AssistantMessage({ message, streaming, status, modelLabe
           {status || 'Thinking…'}
         </div>
       )}
+
+      {message.checks && message.checks.length > 0 && <ChecksBox checks={message.checks} />}
 
       {message.sources && message.sources.length > 0 && <SourcesList sources={message.sources} />}
 

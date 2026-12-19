@@ -17,10 +17,21 @@ export interface Source {
   passage?: string | null
 }
 
+/** A number or date of the answer that the uploaded document does not have. */
+export interface Check {
+  kind: 'date' | 'number' | 'category'
+  /** As the answer wrote it. */
+  said: string
+  /** mismatch: the document has one a single digit or letter away (in `record`); missing: nowhere in it. */
+  issue: 'mismatch' | 'missing'
+  record: { text: string; page?: number | null }[]
+}
+
 export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
   sources?: Source[]
+  checks?: Check[] | null
   /** Model that wrote this answer. */
   model?: string | null
 }
@@ -69,6 +80,7 @@ export type StreamEvent =
   | { type: 'status'; text: string }
   | { type: 'delta'; text: string }
   | { type: 'sources'; items: Source[] }
+  | { type: 'checks'; items: Check[] }
   | { type: 'done'; model?: string }
   | { type: 'error'; code?: string; message: string }
 

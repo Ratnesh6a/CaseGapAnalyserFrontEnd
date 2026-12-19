@@ -76,6 +76,7 @@ export function useChat() {
         if (e.type === 'status') setStatus(e.text)
         else if (e.type === 'delta') { setStatus(''); patchLast((l) => ({ ...l, content: l.content + e.text })) }
         else if (e.type === 'sources') patchLast((l) => ({ ...l, sources: e.items }))
+        else if (e.type === 'checks') patchLast((l) => ({ ...l, checks: e.items }))
         else if (e.type === 'done') patchLast((l) => ({ ...l, model: e.model ?? model }))
         else if (e.type === 'error') failed = new AppError(e.code ?? 'CHAT_FAILED', e.message)
       })
