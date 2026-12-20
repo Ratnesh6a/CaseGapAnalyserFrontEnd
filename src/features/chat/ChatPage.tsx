@@ -41,7 +41,8 @@ export default function ChatPage() {
             </div>
           ) : (
             <AssistantMessage key={i} message={m} index={i} status={c.status} saving={c.saving}
-              streaming={c.busy && i === last} modelLabel={labelOf(m.model)} canDownload={!!c.chat} onDownload={c.download} />
+              streaming={c.busy && i === last} modelLabel={labelOf(m.model)} canDownload={!!c.chat} onDownload={c.download}
+              onContinue={i === last && !c.busy ? () => c.send('Please continue your answer from exactly where it stopped.') : undefined} />
           ))}
 
           {c.askSide && <SidePicker onPick={(label, side) => c.send(label, side)} />}

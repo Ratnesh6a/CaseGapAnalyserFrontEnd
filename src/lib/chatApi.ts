@@ -32,6 +32,8 @@ export interface ChatMessage {
   content: string
   sources?: Source[]
   checks?: Check[] | null
+  /** The model stopped before the end, even after being asked to continue. */
+  incomplete?: boolean | null
   /** Model that wrote this answer. */
   model?: string | null
 }
@@ -81,7 +83,7 @@ export type StreamEvent =
   | { type: 'delta'; text: string }
   | { type: 'sources'; items: Source[] }
   | { type: 'checks'; items: Check[] }
-  | { type: 'done'; model?: string }
+  | { type: 'done'; model?: string; incomplete?: boolean }
   | { type: 'error'; code?: string; message: string }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {

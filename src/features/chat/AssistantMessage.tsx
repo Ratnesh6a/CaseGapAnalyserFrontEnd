@@ -14,9 +14,11 @@ interface Props {
   index: number
   canDownload: boolean
   onDownload: (format: 'pdf' | 'docx', index: number) => void
+  /** Set on the last answer when it stopped before the end: asks the chat to carry on. */
+  onContinue?: () => void
 }
 
-export default function AssistantMessage({ message, streaming, status, modelLabel, saving, index, canDownload, onDownload }: Props) {
+export default function AssistantMessage({ message, streaming, status, modelLabel, saving, index, canDownload, onDownload, onContinue }: Props) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     await navigator.clipboard.writeText(message.content)
@@ -36,6 +38,17 @@ export default function AssistantMessage({ message, streaming, status, modelLabe
             <span key={d} style={{ animationDelay: `${d * 150}ms` }} className="h-1.5 w-1.5 animate-bounce rounded-full bg-gilt" />
           ))}</span>
           {status || 'Thinking…'}
+        </div>
+      )}
+
+      {message.incomplete && !streaming && (
+        <div role="note" className="mt-4 flex flex-wrap items-center gap-3 border border-rule/40 bg-white/70 p-3 text-sm">
+          <span>This answer stopped before the end.</span>
+          {onContinue && (
+            <button onClick={onContinue} className="bg-ink px-4 py-1.5 font-medium text-parchment hover:bg-rule">
+              Continue ▸
+            </button>
+          )}
         </div>
       )}
 
